@@ -34,6 +34,7 @@ import { SterilizationModule } from './modules/sterilization/sterilization.modul
 import { TemperatureMonitoringModule } from './modules/temperature-monitoring/temperature-monitoring.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { EtimsModule } from './modules/etims/etims.module';
+import { PatientModule } from './modules/patient/patient.module';
 import appConfig from './config/app.config';
 import jwtConfig from './config/jwt.config';
 import etimsConfig from './config/etims.config';
@@ -92,6 +93,7 @@ import etimsConfig from './config/etims.config';
     TemperatureMonitoringModule,
     NotificationModule,
     EtimsModule,
+    PatientModule,
 
     // Health
     HealthModule,
