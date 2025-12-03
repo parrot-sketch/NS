@@ -1,0 +1,163 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: medical-inventory-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-medical_inventory}
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - medical-inventory-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: medical-inventory-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - medical-inventory-network
+
+  # Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: medical-inventory-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3001
+      API_PREFIX: ${API_PREFIX:-api}
+      
+      # Database
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-medical_inventory}?schema=public
+      
+      # Redis (use container port, not host port)
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      
+      # JWT
+      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-your-super-secret-refresh-key-change-in-production}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      
+      # CORS (allow frontend from Docker)
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://frontend:3000}
+      
+      # Rate Limiting
+      THROTTLE_TTL: ${THROTTLE_TTL:-60}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-100}
+      
+      # MFA
+      MFA_ISSUER: ${MFA_ISSUER:-Medical Inventory System}
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      
+      # Database Seeding
+      SEED_DB: ${SEED_DB:-true}
+      IMPORT_KEMSA_ON_START: ${IMPORT_KEMSA_ON_START:-false}
+      
+      # ETIMS Configuration
+      ETIMS_ENABLED: ${ETIMS_ENABLED:-true}
+      ETIMS_ENVIRONMENT: ${ETIMS_ENVIRONMENT:-sandbox}
+      ETIMS_API_URL: ${ETIMS_API_URL:-https://etims-api.kra.go.ke/api/v1}
+      ETIMS_API_KEY: ${ETIMS_API_KEY:-}
+      ETIMS_CERTIFICATE_PATH: ${ETIMS_CERTIFICATE_PATH:-}
+      ETIMS_CERTIFICATE_PASSWORD: ${ETIMS_CERTIFICATE_PASSWORD:-}
+      ETIMS_TIMEOUT: ${ETIMS_TIMEOUT:-30000}
+      ETIMS_RETRY_ATTEMPTS: ${ETIMS_RETRY_ATTEMPTS:-3}
+      ETIMS_RETRY_DELAY: ${ETIMS_RETRY_DELAY:-5000}
+      ETIMS_MAX_RETRY_COUNT: ${ETIMS_MAX_RETRY_COUNT:-5}
+    ports:
+      - "${PORT:-3002}:3001"
+    volumes:
+      - ./src:/app/src
+      - ./prisma:/app/prisma
+      - ./scripts:/app/scripts
+      - ./package.json:/app/package.json
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - medical-inventory-network
+    command: npm run start:dev
+
+  # Frontend Application (Development with hot reload)
+  frontend:
+    build:
+      context: ../client
+      dockerfile: Dockerfile
+      target: development
+      args:
+        # Pass host user UID/GID to match permissions (optional, defaults to 1000)
+        USER_ID: ${USER_ID:-1000}
+        GROUP_ID: ${GROUP_ID:-1000}
+    container_name: medical-inventory-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:3002/api}
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    volumes:
+      - ../client:/app
+      - /app/node_modules
+      # Removed /app/.next volume to avoid permission issues
+      # .next will be created in the container with correct permissions
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - medical-inventory-network
+    command: npm run dev
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  medical-inventory-network:
+    driver: bridge

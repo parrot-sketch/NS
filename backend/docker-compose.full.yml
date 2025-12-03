@@ -1,0 +1,49 @@
+version: '3.8'
+
+# Full Stack Docker Compose (Frontend + Backend + Infrastructure)
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.full.yml up -d
+
+services:
+  # Frontend Development
+  frontend-dev:
+    build:
+      context: ../client
+      dockerfile: Dockerfile
+      target: deps
+    container_name: medical-inventory-frontend-dev
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:3002/api
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    volumes:
+      - ../client:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - medical-inventory-network
+    command: npm run dev
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

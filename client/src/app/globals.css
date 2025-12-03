@@ -1,0 +1,375 @@
+@import "tailwindcss";
+
+/* CSS Variables for Theme - Default to dark theme (vibrant design) */
+:root {
+  --background: #001a26; /* Deep Space Blue (darker) */
+  --foreground: #f2e9e4; /* Isabelline */
+  --card: #001f2e;
+  --card-foreground: #f2e9e4;
+  --popover: #001f2e;
+  --popover-foreground: #f2e9e4;
+  --primary: #003049; /* Deep Space Blue - vibrant, professional */
+  --primary-foreground: #f2e9e4;
+  --secondary: #4a4e69; /* Ultra Violet - for contrast */
+  --secondary-foreground: #f2e9e4;
+  --muted: #002837;
+  --muted-foreground: #9a8c98;
+  --accent: #f77f00; /* Vivid Tangerine - vibrant accent */
+  --accent-foreground: #ffffff;
+  --destructive: #d62828; /* Flag Red - bold, clear */
+  --destructive-foreground: #ffffff;
+  --success: #4ecdc4; /* Vibrant green-blue */
+  --warning: #f77f00; /* Vivid Tangerine - energetic */
+  --info: #003049; /* Deep Space Blue */
+  --border: #003049;
+  --input: #003049;
+  --ring: #f77f00; /* Vivid Tangerine - vibrant focus rings */
+  --radius: 0.5rem;
+}
+
+/* Theme variables for Tailwind - these will be overridden by tw-colors theme classes */
+@theme inline {
+  /* These are fallbacks - tw-colors will generate the actual theme-aware classes */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius: var(--radius);
+}
+
+/* Light theme - White background with vibrant accent colors */
+.theme-light {
+  --background: #ffffff; /* Clean white background */
+  --foreground: #001219; /* Ink Black - excellent contrast */
+  --card: #ffffff;
+  --card-foreground: #001219;
+  --popover: #ffffff;
+  --popover-foreground: #001219;
+  --primary: #005f73; /* Dark Teal - professional, sophisticated */
+  --primary-foreground: #ffffff; /* White text on dark teal */
+  --secondary: #0a9396; /* Dark Cyan - vibrant, energetic */
+  --secondary-foreground: #ffffff;
+  --muted: #f8f9fa; /* Very light gray tint */
+  --muted-foreground: #4a6b6f; /* Muted teal */
+  --accent: #94d2bd; /* Pearl Aqua - fresh, vibrant accent */
+  --accent-foreground: #001219;
+  --destructive: #9b2226; /* Brown Red - bold, clear */
+  --destructive-foreground: #ffffff;
+  --success: #94d2bd; /* Pearl Aqua for success */
+  --warning: #ee9b00; /* Golden Orange - warm, inviting */
+  --info: #005f73; /* Dark Teal for info */
+  --border: #e5e7eb; /* Light gray border */
+  --input: #e5e7eb;
+  --ring: #0a9396; /* Dark Cyan for focus rings */
+}
+
+/* Dark theme - Enhanced with vibrant accents */
+.theme-dark {
+  --background: #001a26; /* Deep Space Blue (darker) - sophisticated depth */
+  --foreground: #f2e9e4; /* Isabelline */
+  --card: #001f2e; /* Slightly lighter than background */
+  --card-foreground: #f2e9e4;
+  --popover: #001f2e;
+  --popover-foreground: #f2e9e4;
+  --primary: #003049; /* Deep Space Blue - vibrant, professional */
+  --primary-foreground: #f2e9e4;
+  --secondary: #4a4e69; /* Ultra Violet - for contrast */
+  --secondary-foreground: #f2e9e4;
+  --muted: #002837; /* Muted deep blue */
+  --muted-foreground: #9a8c98;
+  --accent: #f77f00; /* Vivid Tangerine - vibrant, energetic accent */
+  --accent-foreground: #ffffff;
+  --destructive: #d62828; /* Flag Red - bold, clear */
+  --destructive-foreground: #ffffff;
+  --success: #4ecdc4; /* Vibrant green-blue */
+  --warning: #f77f00; /* Vivid Tangerine - energetic */
+  --info: #003049; /* Deep Space Blue */
+  --border: #003049; /* Deep Space Blue border */
+  --input: #003049;
+  --ring: #f77f00; /* Vivid Tangerine - vibrant focus rings */
+}
+
+/* Legacy support for .dark class (for compatibility) - Enhanced with vibrant accents */
+.dark {
+  --background: #001a26; /* Deep Space Blue (darker) */
+  --foreground: #f2e9e4; /* Isabelline */
+  --card: #001f2e;
+  --card-foreground: #f2e9e4;
+  --popover: #001f2e;
+  --popover-foreground: #f2e9e4;
+  --primary: #003049; /* Deep Space Blue - vibrant */
+  --primary-foreground: #f2e9e4;
+  --secondary: #4a4e69; /* Ultra Violet */
+  --secondary-foreground: #f2e9e4;
+  --muted: #002837;
+  --muted-foreground: #9a8c98;
+  --accent: #f77f00; /* Vivid Tangerine - vibrant accent */
+  --accent-foreground: #ffffff;
+  --destructive: #d62828; /* Flag Red - bold */
+  --destructive-foreground: #ffffff;
+  --success: #4ecdc4; /* Vibrant green-blue */
+  --warning: #f77f00; /* Vivid Tangerine */
+  --info: #003049; /* Deep Space Blue */
+  --border: #003049;
+  --input: #003049;
+  --ring: #f77f00; /* Vivid Tangerine - vibrant focus rings */
+}
+
+/* Base styles */
+* {
+  @apply border-border;
+}
+
+body {
+  @apply bg-background text-foreground;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar styles */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-secondary;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/30 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-muted-foreground/50;
+}
+
+/* Focus styles */
+:focus-visible {
+  @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+}
+
+/* Selection styles */
+::selection {
+  @apply bg-primary/20 text-foreground;
+}
+
+/* Hide scrollbar utility */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari and Opera */
+}
+
+/* Product Selector Dropdown - Enhanced scrolling and z-index */
+.product-selector-dropdown {
+  /* Enhanced scrollbar for dropdown */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+
+.product-selector-dropdown::-webkit-scrollbar {
+  width: 8px;
+}
+
+.product-selector-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 4px;
+}
+
+.product-selector-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.product-selector-dropdown::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+  background-clip: padding-box;
+}
+
+/* Ensure dropdown appears above all other elements */
+.product-selector-dropdown,
+[class*="z-\[9999\]"] {
+  z-index: 9999 !important;
+  position: relative;
+}
+
+/* Prevent parent containers from clipping dropdown */
+[data-product-selector-container] {
+  overflow: visible !important;
+}
+
+/* Ensure form sections don't clip dropdowns */
+[data-product-selector-container] ~ * {
+  overflow: visible !important;
+}
+
+/* Fix for FormSection overflow-hidden - allow dropdowns to escape */
+.space-y-4 > [data-product-selector-container] {
+  position: relative;
+  z-index: 10;
+}
+
+/* Fancy gradient backgrounds and visual effects using new vibrant palette */
+
+/* Clean white background for light theme with subtle accents */
+.theme-light body {
+  background: #ffffff;
+  background-attachment: fixed;
+}
+
+/* Vibrant gradient overlay for dark theme background */
+.theme-dark body {
+  background: linear-gradient(135deg, #001a26 0%, #002837 50%, #001a26 100%);
+  background-attachment: fixed;
+}
+
+/* Fancy card gradients */
+.theme-light .card-gradient {
+  background: linear-gradient(135deg, #ffffff 0%, rgba(148, 210, 189, 0.05) 100%);
+  border: 1px solid rgba(10, 147, 150, 0.2);
+}
+
+.theme-dark .card-gradient {
+  background: linear-gradient(135deg, #001f2e 0%, #002837 100%);
+  border: 1px solid rgba(0, 48, 73, 0.5);
+}
+
+/* Vibrant accent gradients using new light theme palette */
+.gradient-sunset {
+  background: linear-gradient(135deg, #ee9b00 0%, #ca6702 100%);
+}
+
+.gradient-ocean {
+  background: linear-gradient(135deg, #005f73 0%, #0a9396 100%);
+}
+
+.gradient-aqua {
+  background: linear-gradient(135deg, #0a9396 0%, #94d2bd 100%);
+}
+
+.gradient-warm {
+  background: linear-gradient(135deg, #e9d8a6 0%, rgba(238, 155, 0, 0.3) 100%);
+}
+
+.gradient-spice {
+  background: linear-gradient(135deg, #bb3e03 0%, #ae2012 100%);
+}
+
+/* Fancy hover effects */
+.theme-light .hover-glow:hover {
+  box-shadow: 0 0 20px rgba(148, 210, 189, 0.4);
+  transition: box-shadow 0.3s ease;
+}
+
+.theme-dark .hover-glow:hover {
+  box-shadow: 0 0 20px rgba(247, 127, 0, 0.5);
+  transition: box-shadow 0.3s ease;
+}
+
+/* Vibrant focus rings */
+.theme-light :focus-visible {
+  --tw-ring-color: rgba(10, 147, 150, 0.5);
+}
+
+.theme-dark :focus-visible {
+  --tw-ring-color: rgba(247, 127, 0, 0.6);
+}
+
+/* Fancy selection colors */
+.theme-light ::selection {
+  background: rgba(148, 210, 189, 0.3);
+  color: #001219;
+}
+
+.theme-dark ::selection {
+  background: rgba(247, 127, 0, 0.4);
+  color: #f2e9e4;
+}
+
+/* Vibrant button gradients */
+.btn-gradient-primary {
+  background: linear-gradient(135deg, #005f73 0%, #0a9396 100%);
+  color: #ffffff;
+}
+
+.btn-gradient-accent {
+  background: linear-gradient(135deg, #0a9396 0%, #94d2bd 100%);
+  color: #001219;
+}
+
+.btn-gradient-accent:hover {
+  background: linear-gradient(135deg, #94d2bd 0%, #0a9396 100%);
+  box-shadow: 0 4px 15px rgba(148, 210, 189, 0.4);
+}
+
+.btn-gradient-warm {
+  background: linear-gradient(135deg, #ee9b00 0%, #ca6702 100%);
+  color: #ffffff;
+}
+
+.btn-gradient-warm:hover {
+  background: linear-gradient(135deg, #ca6702 0%, #ee9b00 100%);
+  box-shadow: 0 4px 15px rgba(238, 155, 0, 0.4);
+}
+
+/* Fancy border gradients */
+.theme-light .border-gradient {
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  background-origin: padding-box;
+  background-image: linear-gradient(#ffffff, #ffffff),
+    linear-gradient(135deg, #0a9396, #94d2bd);
+}
+
+.theme-dark .border-gradient {
+  background-image: linear-gradient(#001f2e, #001f2e),
+    linear-gradient(135deg, #f77f00, #fcbf49);
+}
+
+/* Lot addition animations */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes highlightPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(0, 48, 73, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(0, 48, 73, 0.1);
+  }
+}

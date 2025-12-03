@@ -1,0 +1,669 @@
+// Prisma Schema for Medical Inventory Management System
+// ENHANCED VERSION - Enterprise-Grade Data Structure
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ================================
+// USER MANAGEMENT & AUTHENTICATION
+// ================================
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  firstName     String   @map("first_name")
+  lastName      String   @map("last_name")
+  role          UserRole @default(VIEWER)
+  department    String?
+  isActive      Boolean  @default(true) @map("is_active")
+  
+  mfaEnabled    Boolean  @default(false) @map("mfa_enabled")
+  mfaSecret     String?  @map("mfa_secret")
+  
+  lastLogin     DateTime? @map("last_login")
+  passwordChangedAt DateTime? @map("password_changed_at")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  sessions      AuthSession[]
+  products      Product[]
+  orders        Order[]
+  transactions  InventoryTransaction[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  STAFF
+  VIEWER
+}
+
+model AuthSession {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  refreshToken  String   @unique @map("refresh_token")
+  deviceInfo    String?  @map("device_info")
+  ipAddress     String?  @map("ip_address")
+  userAgent     String?  @map("user_agent")
+  expiresAt     DateTime @map("expires_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  lastActivity  DateTime @default(now()) @map("last_activity")
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([refreshToken])
+  @@map("auth_sessions")
+}
+
+// ================================
+// ENTERPRISE ENTITIES (NEW)
+// ================================
+
+// Brand Entity
+model Brand {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  code          String?  @unique // Short code (e.g., "JNJ", "PFE")
+  description   String?
+  logo          String?  // URL or file path
+  website       String?
+  country       String?
+  status        BrandStatus @default(ACTIVE)
+  
+  // Compliance & Certifications
+  certifications Json? // FDA, ISO, etc.
+  complianceNotes String? @map("compliance_notes")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  products      Product[]
+  
+  @@index([name])
+  @@index([status])
+  @@map("brands")
+}
+
+enum BrandStatus {
+  ACTIVE
+  INACTIVE
+  DISCONTINUED
+}
+
+// Manufacturer Entity
+model Manufacturer {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  code          String?  @unique
+  legalName     String?  @map("legal_name") // Full legal entity name
+  description   String?
+  logo          String?
+  website       String?
+  
+  // Contact Information
+  email         String?
+  phone         String?
+  address       String?
+  city          String?
+  state         String?
+  country       String?
+  zipCode       String?  @map("zip_code")
+  
+  // Business Details
+  taxId         String?  @map("tax_id") // Tax ID / EIN
+  registrationNumber String? @map("registration_number") // Business registration
+  
+  // Compliance
+  fdaRegistrationNumber String? @map("fda_registration_number")
+  certifications Json? // ISO, FDA, CE, etc.
+  complianceStatus String? @map("compliance_status") // ACTIVE, SUSPENDED, etc.
+  
+  status        ManufacturerStatus @default(ACTIVE)
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  products      Product[]
+  supplierRelations SupplierManufacturer[]
+  
+  @@index([name])
+  @@index([country])
+  @@index([status])
+  @@map("manufacturers")
+}
+
+enum ManufacturerStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  BLACKLISTED
+}
+
+// Category Entity (Hierarchical)
+model Category {
+  id            String   @id @default(uuid())
+  name          String
+  code          String?  @unique // Category code
+  description   String?
+  image         String?
+  
+  // Hierarchy
+  parentId      String?  @map("parent_id")
+  parent        Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children      Category[] @relation("CategoryHierarchy")
+  
+  // Metadata
+  attributes    Json? // Custom attributes schema for this category
+  displayOrder  Int     @default(0) @map("display_order")
+  
+  status        CategoryStatus @default(ACTIVE)
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  products      Product[]
+  
+  @@index([parentId])
+  @@index([status])
+  @@map("categories")
+}
+
+enum CategoryStatus {
+  ACTIVE
+  INACTIVE
+}
+
+// Unit of Measure Entity
+model UnitOfMeasure {
+  id            String   @id @default(uuid())
+  name          String   @unique // "Piece", "Box", "Pack"
+  code          String   @unique // "PCS", "BOX", "PK"
+  symbol        String?  // "pcs", "bx", "pk"
+  type          UnitType // COUNT, WEIGHT, VOLUME, LENGTH, AREA
+  baseUnit      String?  @map("base_unit") // For conversions (e.g., "gram" for weight)
+  conversionFactor Decimal? @db.Decimal(10, 4) @map("conversion_factor") // Conversion to base unit
+  
+  description   String?
+  isActive      Boolean  @default(true) @map("is_active")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  products      Product[]
+  
+  @@index([code])
+  @@index([type])
+  @@map("units_of_measure")
+}
+
+enum UnitType {
+  COUNT
+  WEIGHT
+  VOLUME
+  LENGTH
+  AREA
+  TIME
+  TEMPERATURE
+}
+
+// Location/Warehouse Entity
+model Location {
+  id            String   @id @default(uuid())
+  name          String
+  code          String   @unique // Location code (e.g., "WH-001", "PHARMACY-A")
+  type          LocationType // WAREHOUSE, PHARMACY, CLINIC, STORAGE_ROOM
+  description   String?
+  
+  // Address
+  address       String?
+  city          String?
+  state         String?
+  country       String?
+  zipCode       String?  @map("zip_code")
+  
+  // Contact
+  contactPerson String?  @map("contact_person")
+  phone         String?
+  email         String?
+  
+  // Operational
+  isActive      Boolean  @default(true) @map("is_active")
+  isDefault     Boolean  @default(false) @map("is_default") // Default location for new items
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  inventory     InventoryLocation[]
+  
+  @@index([code])
+  @@index([type])
+  @@map("locations")
+}
+
+enum LocationType {
+  WAREHOUSE
+  PHARMACY
+  CLINIC
+  STORAGE_ROOM
+  LABORATORY
+  OPERATING_ROOM
+  EMERGENCY_ROOM
+}
+
+// ================================
+// PRODUCT MANAGEMENT (ENHANCED)
+// ================================
+
+model Product {
+  id            String   @id @default(uuid())
+  sku           String   @unique
+  name          String
+  description   String?
+  
+  // Legacy fields (for backward compatibility during migration)
+  category      ProductCategory? // Keep enum for backward compatibility
+  unit          String? // Keep for backward compatibility
+  manufacturer  String? // Keep string field during migration
+  
+  // New relationship fields
+  categoryId    String?  @map("category_id")
+  brandId       String?  @map("brand_id")
+  manufacturerId String? @map("manufacturer_id")
+  unitOfMeasureId String? @map("unit_of_measure_id")
+  
+  // Pricing
+  unitPrice     Decimal  @db.Decimal(10, 2) @map("unit_price")
+  costPrice     Decimal? @db.Decimal(10, 2) @map("cost_price")
+  
+  // Inventory (aggregated from InventoryLocation)
+  stockQuantity Int      @default(0) @map("stock_quantity")
+  reservedQuantity Int   @default(0) @map("reserved_quantity")
+  availableQuantity Int  @default(0) @map("available_quantity")
+  
+  // Stock Levels (global defaults, can be overridden per location)
+  minStockLevel Int      @default(0) @map("min_stock_level")
+  maxStockLevel Int?     @map("max_stock_level")
+  reorderPoint  Int?     @map("reorder_point")
+  
+  // Medical/Compliance
+  expiryDate    DateTime? @map("expiry_date")
+  batchNumber   String?  @map("batch_number")
+  gtin          String?  // Global Trade Item Number
+  ndc           String?  // National Drug Code
+  udi           String?  // Unique Device Identifier
+  serialNumber  String?  @map("serial_number")
+  
+  // Physical Attributes
+  length        Decimal? @db.Decimal(10, 2)
+  width         Decimal? @db.Decimal(10, 2)
+  height        Decimal? @db.Decimal(10, 2)
+  weight        Decimal? @db.Decimal(10, 2)
+  dimensionUnit String?  @map("dimension_unit")
+  weightUnit    String?  @map("weight_unit")
+  
+  // Identification Codes
+  upc           String?  // Universal Product Code
+  ean           String?  // European Article Number
+  isbn          String?  // International Standard Book Number
+  mpn           String?  // Manufacturer Part Number
+  
+  // Status & Tracking
+  status        ProductStatus @default(ACTIVE)
+  trackInventory Boolean @default(true) @map("track_inventory")
+  
+  // Audit
+  createdById   String   @map("created_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  category      Category? @relation(fields: [categoryId], references: [id])
+  brand         Brand?   @relation(fields: [brandId], references: [id])
+  manufacturer  Manufacturer? @relation(fields: [manufacturerId], references: [id])
+  unitOfMeasure UnitOfMeasure? @relation(fields: [unitOfMeasureId], references: [id])
+  createdBy     User     @relation(fields: [createdById], references: [id])
+  
+  images        ProductImage[]
+  documents     ProductDocument[]
+  attributes    ProductAttribute[]
+  inventoryLocations InventoryLocation[]
+  orderItems    OrderItem[]
+  transactions  InventoryTransaction[]
+  
+  @@index([categoryId])
+  @@index([category]) // Keep for backward compatibility
+  @@index([brandId])
+  @@index([manufacturerId])
+  @@index([status])
+  @@index([sku])
+  @@index([gtin])
+  @@index([ndc])
+  @@index([udi])
+  @@map("products")
+}
+
+enum ProductCategory {
+  MEDICATION
+  MEDICAL_DEVICE
+  CONSUMABLE
+  EQUIPMENT
+  SUPPLY
+  OTHER
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  DISCONTINUED
+  EXPIRED
+}
+
+// Product Images
+model ProductImage {
+  id            String   @id @default(uuid())
+  productId     String   @map("product_id")
+  url           String
+  altText       String?  @map("alt_text")
+  displayOrder  Int      @default(0) @map("display_order")
+  isPrimary     Boolean  @default(false) @map("is_primary")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@index([productId])
+  @@index([isPrimary])
+  @@map("product_images")
+}
+
+// Product Documents
+model ProductDocument {
+  id            String   @id @default(uuid())
+  productId     String   @map("product_id")
+  name          String
+  type          DocumentType // CERTIFICATE, MANUAL, SPECIFICATION, COMPLIANCE, OTHER
+  url           String
+  fileSize      Int?     @map("file_size")
+  mimeType      String?  @map("mime_type")
+  description   String?
+  
+  // Compliance
+  expiryDate    DateTime? @map("expiry_date")
+  issuedBy      String?  @map("issued_by")
+  certificateNumber String? @map("certificate_number")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@index([productId])
+  @@index([type])
+  @@map("product_documents")
+}
+
+enum DocumentType {
+  CERTIFICATE
+  MANUAL
+  SPECIFICATION
+  COMPLIANCE
+  SAFETY_DATA_SHEET
+  OTHER
+}
+
+// Product Attributes (Custom fields per category)
+model ProductAttribute {
+  id            String   @id @default(uuid())
+  productId     String   @map("product_id")
+  attributeName String   @map("attribute_name") // "Color", "Size", "Material"
+  attributeValue String  @map("attribute_value") // "Red", "Large", "Plastic"
+  dataType      AttributeDataType @default(TEXT) @map("data_type")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@index([productId])
+  @@index([attributeName])
+  @@map("product_attributes")
+}
+
+enum AttributeDataType {
+  TEXT
+  NUMBER
+  BOOLEAN
+  DATE
+  URL
+  EMAIL
+}
+
+// Inventory Location (Multi-location inventory)
+model InventoryLocation {
+  id            String   @id @default(uuid())
+  productId     String   @map("product_id")
+  locationId    String   @map("location_id")
+  quantity      Int      @default(0)
+  reservedQuantity Int  @default(0) @map("reserved_quantity")
+  availableQuantity Int  @default(0) @map("available_quantity") // quantity - reservedQuantity
+  
+  // Location-specific pricing
+  unitPrice     Decimal? @db.Decimal(10, 2) @map("unit_price")
+  
+  // Location-specific settings
+  minStockLevel Int?     @map("min_stock_level")
+  maxStockLevel Int?     @map("max_stock_level")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  location      Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  
+  @@unique([productId, locationId])
+  @@index([productId])
+  @@index([locationId])
+  @@map("inventory_locations")
+}
+
+// ================================
+// SUPPLIER MANAGEMENT (ENHANCED)
+// ================================
+
+model Supplier {
+  id            String   @id @default(uuid())
+  name          String
+  contactPerson String?  @map("contact_person")
+  email         String?
+  phone         String?
+  address       String?
+  status        SupplierStatus @default(ACTIVE)
+  rating        Int?     @default(0)
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  orders        Order[]
+  manufacturerRelations SupplierManufacturer[]
+
+  @@map("suppliers")
+}
+
+enum SupplierStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+// Supplier-Manufacturer Relationship
+model SupplierManufacturer {
+  id            String   @id @default(uuid())
+  supplierId    String   @map("supplier_id")
+  manufacturerId String  @map("manufacturer_id")
+  
+  // Relationship metadata
+  isAuthorized  Boolean  @default(false) @map("is_authorized")
+  authorizationNumber String? @map("authorization_number")
+  startDate     DateTime? @map("start_date")
+  endDate       DateTime? @map("end_date")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  supplier      Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  manufacturer  Manufacturer @relation(fields: [manufacturerId], references: [id], onDelete: Cascade)
+  
+  @@unique([supplierId, manufacturerId])
+  @@index([supplierId])
+  @@index([manufacturerId])
+  @@map("supplier_manufacturers")
+}
+
+// ================================
+// ORDER MANAGEMENT
+// ================================
+
+model Order {
+  id                String   @id @default(uuid())
+  orderNumber       String   @unique @map("order_number")
+  supplierId        String   @map("supplier_id")
+  status            OrderStatus @default(PENDING)
+  orderDate         DateTime @default(now()) @map("order_date")
+  expectedDeliveryDate DateTime? @map("expected_delivery_date")
+  totalAmount       Decimal  @db.Decimal(10, 2) @default(0) @map("total_amount")
+  notes             String?
+  
+  createdById       String   @map("created_by_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  supplier          Supplier @relation(fields: [supplierId], references: [id])
+  createdBy         User     @relation(fields: [createdById], references: [id])
+  items             OrderItem[]
+
+  @@index([supplierId])
+  @@index([status])
+  @@index([orderNumber])
+  @@map("orders")
+}
+
+enum OrderStatus {
+  PENDING
+  APPROVED
+  ORDERED
+  IN_TRANSIT
+  RECEIVED
+  CANCELLED
+}
+
+model OrderItem {
+  id            String   @id @default(uuid())
+  orderId       String   @map("order_id")
+  productId     String   @map("product_id")
+  quantity      Int
+  unitPrice     Decimal  @db.Decimal(10, 2) @map("unit_price")
+  totalPrice    Decimal  @db.Decimal(10, 2) @map("total_price")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  // Relations
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product       Product  @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+// ================================
+// INVENTORY TRANSACTIONS
+// ================================
+
+model InventoryTransaction {
+  id            String   @id @default(uuid())
+  productId     String   @map("product_id")
+  locationId    String?  @map("location_id") // Optional for backward compatibility
+  type          TransactionType
+  quantity      Int
+  reason        String?
+  referenceId   String?  @map("reference_id") // Order ID, Adjustment ID, etc.
+  performedById String   @map("performed_by_id")
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  // Relations
+  product       Product  @relation(fields: [productId], references: [id])
+  location      Location? @relation(fields: [locationId], references: [id])
+  performedBy   User     @relation(fields: [performedById], references: [id])
+
+  @@index([productId])
+  @@index([locationId])
+  @@index([type])
+  @@index([createdAt])
+  @@map("inventory_transactions")
+}
+
+enum TransactionType {
+  INBOUND
+  OUTBOUND
+  ADJUSTMENT
+  TRANSFER
+  EXPIRED
+  DAMAGED
+}
+
+// ================================
+// AUDIT LOGGING
+// ================================
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  userId        String?  @map("user_id")
+  action        String   // CREATE, READ, UPDATE, DELETE
+  resource      String   // Product, Order, Supplier, etc.
+  resourceId    String?  @map("resource_id")
+  ipAddress     String?  @map("ip_address")
+  userAgent     String?  @map("user_agent")
+  changes       Json?    // Before/after for updates
+  status        String   // SUCCESS, FAILURE
+  timestamp     DateTime @default(now())
+
+  // Relations
+  user          User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([resource, resourceId])
+  @@index([timestamp])
+  @@map("audit_logs")
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
