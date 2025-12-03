@@ -56,6 +56,14 @@ model User {
   createdSuppliers         Supplier[]                  @relation("SupplierCreatedBy")
   notificationPreference   UserNotificationPreference?
   vendorCredits            VendorCredit[]
+  // HIMS Relations
+  appointmentsAsDoctor     Appointment[]                  @relation("AppointmentDoctor")
+  medicalRecordsCreated    MedicalRecord[]                @relation("MedicalRecordCreator")
+  visitsCreated            Visit[]                        @relation("VisitCreator")
+  labOrdersOrdered         LabOrder[]                     @relation("LabOrderOrderer")
+  labResultsVerified       LabResult[]                    @relation("LabResultVerifier")
+  prescriptionsPrescribed  Prescription[]                 @relation("PrescriptionPrescriber")
+  prescriptionsDispensed   Prescription[]                 @relation("PrescriptionDispenser")
 
   @@map("users")
 }
@@ -230,6 +238,11 @@ model Location {
   temperatureReadings  TemperatureReading[]
   vendorCreditItems    VendorCreditItem[]
   vendorCredits        VendorCredit[]
+  // HIMS Relations
+  appointments         Appointment[]
+  visits               Visit[]
+  medicalRecords        MedicalRecord[]
+  labOrders            LabOrder[]
 
   @@index([code])
   @@index([type])
@@ -645,8 +658,17 @@ model Bill {
   expenses        Expense[]
   payments        Payment[]
   vendorCredits   VendorCredit[]
+  // HIMS Relations
+  patient         Patient?   @relation(fields: [patientId], references: [id])
+  visit           Visit?     @relation(fields: [visitId], references: [id])
+  patientId       String?    @map("patient_id")
+  visitId         String?    @map("visit_id")
+  billType        BillType?  @map("bill_type")
+  insuranceClaimId String?   @map("insurance_claim_id")
 
   @@index([supplierId])
+  @@index([patientId])
+  @@index([visitId])
   @@index([orderId])
   @@index([locationId])
   @@index([status])
@@ -1124,6 +1146,7 @@ model Dispatch {
   updatedAt        DateTime       @updatedAt @map("updated_at")
   sourceLocationId String?        @map("source_location_id")
   items            DispatchItem[]
+  prescriptions    Prescription[]
   createdBy        User           @relation(fields: [createdById], references: [id])
   salesOrder       SalesOrder     @relation(fields: [salesOrderId], references: [id])
   sourceLocation   Location?      @relation(fields: [sourceLocationId], references: [id])
@@ -1683,4 +1706,317 @@ model EtimsAuditLog {
   @@index([invoiceId])
   @@index([createdAt])
   @@map("etims_audit_logs")
+}
+
+// ============================================
+// HIMS (Hospital Information Management System)
+// ============================================
+
+// Patient Management
+model Patient {
+  id                String    @id @default(uuid())
+  patientNumber     String    @unique @map("patient_number")
+  firstName         String    @map("first_name")
+  lastName          String    @map("last_name")
+  dateOfBirth       DateTime  @map("date_of_birth")
+  gender            Gender
+  phone             String?
+  email             String?
+  address           Json?     // Structured address {street, city, state, zip, country}
+  emergencyContact  Json?     // {name, relationship, phone, email}
+  insuranceInfo     Json?     // {provider, policyNumber, groupNumber, expiryDate}
+  medicalHistory    Json?     // Key medical history summary
+  allergies         String[]  // Array of allergies
+  bloodGroup        String?   @map("blood_group")
+  isActive          Boolean   @default(true) @map("is_active")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  appointments      Appointment[]
+  visits            Visit[]
+  labResults        LabResult[]
+  labOrders         LabOrder[]
+  prescriptions     Prescription[]
+  bills             Bill[]
+  medicalRecords    MedicalRecord[]
+
+  @@index([patientNumber])
+  @@index([lastName, firstName])
+  @@index([phone])
+  @@index([email])
+  @@index([isActive])
+  @@map("patients")
+}
+
+// Appointment Management
+model Appointment {
+  id              String            @id @default(uuid())
+  patientId       String            @map("patient_id")
+  doctorId        String            @map("doctor_id")
+  departmentId    String            @map("department_id")
+  appointmentDate DateTime          @map("appointment_date")
+  appointmentTime String            @map("appointment_time") // Time slot (e.g., "09:00", "09:30")
+  status          AppointmentStatus @default(SCHEDULED)
+  type            AppointmentType   @default(CONSULTATION)
+  reason          String?
+  notes           String?
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor          User              @relation("AppointmentDoctor", fields: [doctorId], references: [id])
+  department      Location          @relation(fields: [departmentId], references: [id])
+  visit           Visit?
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([departmentId])
+  @@index([appointmentDate])
+  @@index([status])
+  @@map("appointments")
+}
+
+// Electronic Health Records
+model Visit {
+  id              String      @id @default(uuid())
+  patientId       String      @map("patient_id")
+  appointmentId   String?     @unique @map("appointment_id")
+  visitType       VisitType   @default(OUTPATIENT)
+  chiefComplaint  String?     @map("chief_complaint")
+  diagnosis       String?
+  status          VisitStatus @default(IN_PROGRESS)
+  startTime       DateTime    @map("start_time")
+  endTime         DateTime?   @map("end_time")
+  departmentId    String      @map("department_id")
+  createdBy       String      @map("created_by")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment     Appointment?      @relation(fields: [appointmentId], references: [id])
+  department      Location          @relation(fields: [departmentId], references: [id])
+  creator         User              @relation("VisitCreator", fields: [createdBy], references: [id])
+  medicalRecords  MedicalRecord[]
+  prescriptions   Prescription[]
+  labOrders       LabOrder[]
+  bills           Bill[]
+
+  @@index([patientId])
+  @@index([departmentId])
+  @@index([startTime])
+  @@index([status])
+  @@index([visitType])
+  @@map("visits")
+}
+
+model MedicalRecord {
+  id              String      @id @default(uuid())
+  patientId       String      @map("patient_id")
+  visitId         String?     @map("visit_id")
+  recordType      RecordType
+  title           String
+  content         Json        // Structured medical data
+  attachments     String[]    // File URLs
+  createdBy       String      @map("created_by")
+  departmentId    String?     @map("department_id")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  visit           Visit?      @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  creator         User        @relation("MedicalRecordCreator", fields: [createdBy], references: [id])
+  department      Location?   @relation(fields: [departmentId], references: [id])
+
+  @@index([patientId])
+  @@index([visitId])
+  @@index([recordType])
+  @@index([createdAt])
+  @@map("medical_records")
+}
+
+// Laboratory Information System
+model LabOrder {
+  id              String          @id @default(uuid())
+  visitId         String?         @map("visit_id")
+  patientId       String          @map("patient_id")
+  orderType       LabOrderType    @default(BLOOD_TEST)
+  tests           Json            // Array of test requests [{testName, testCode, ...}]
+  status          LabOrderStatus  @default(PENDING)
+  priority        Priority        @default(ROUTINE)
+  orderedBy       String          @map("ordered_by")
+  departmentId    String          @map("department_id")
+  notes           String?
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  visit           Visit?          @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  patient         Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  orderer         User            @relation("LabOrderOrderer", fields: [orderedBy], references: [id])
+  department      Location        @relation(fields: [departmentId], references: [id])
+  labResults      LabResult[]
+
+  @@index([patientId])
+  @@index([visitId])
+  @@index([status])
+  @@index([orderType])
+  @@index([createdAt])
+  @@map("lab_orders")
+}
+
+model LabResult {
+  id              String          @id @default(uuid())
+  labOrderId      String          @map("lab_order_id")
+  patientId       String          @map("patient_id")
+  testName        String          @map("test_name")
+  result          Json            // Structured test results {value, unit, ...}
+  normalRange     Json?           @map("normal_range") // Reference ranges {min, max, unit}
+  status          LabResultStatus @default(PENDING)
+  verifiedBy      String?         @map("verified_by")
+  verifiedAt      DateTime?       @map("verified_at")
+  notes           String?
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  labOrder        LabOrder        @relation(fields: [labOrderId], references: [id], onDelete: Cascade)
+  patient         Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  verifier        User?           @relation("LabResultVerifier", fields: [verifiedBy], references: [id])
+
+  @@index([patientId])
+  @@index([labOrderId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("lab_results")
+}
+
+// Pharmacy Management
+model Prescription {
+  id              String              @id @default(uuid())
+  visitId         String?             @map("visit_id")
+  patientId       String              @map("patient_id")
+  prescribedBy    String              @map("prescribed_by")
+  items           Json                // Array: [{productId, quantity, dosage, frequency, duration, instructions}]
+  status          PrescriptionStatus  @default(PENDING)
+  dispensedAt     DateTime?           @map("dispensed_at")
+  dispensedBy     String?             @map("dispensed_by")
+  dispatchId      String?             @unique @map("dispatch_id")
+  notes           String?
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  visit           Visit?              @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  patient         Patient             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  prescriber      User                @relation("PrescriptionPrescriber", fields: [prescribedBy], references: [id])
+  dispenser       User?               @relation("PrescriptionDispenser", fields: [dispensedBy], references: [id])
+  dispatch        Dispatch?           @relation(fields: [dispatchId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([visitId])
+  @@index([status])
+  @@index([prescribedBy])
+  @@index([createdAt])
+  @@map("prescriptions")
+}
+
+
+// ============================================
+// HIMS Enums
+// ============================================
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AppointmentType {
+  CONSULTATION
+  FOLLOW_UP
+  EMERGENCY
+  LAB_TEST
+  SURGERY
+  OTHER
+}
+
+enum VisitType {
+  OUTPATIENT
+  INPATIENT
+  EMERGENCY
+  DAY_CARE
+}
+
+enum VisitStatus {
+  IN_PROGRESS
+  COMPLETED
+  ADMITTED
+  DISCHARGED
+  TRANSFERRED
+}
+
+enum RecordType {
+  VITAL_SIGNS
+  DIAGNOSIS
+  TREATMENT_PLAN
+  PROGRESS_NOTE
+  DISCHARGE_SUMMARY
+  LAB_RESULT
+  IMAGING_RESULT
+  SURGICAL_REPORT
+  OTHER
+}
+
+enum LabOrderType {
+  BLOOD_TEST
+  URINE_TEST
+  IMAGING
+  CULTURE
+  PATHOLOGY
+  OTHER
+}
+
+enum LabOrderStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum LabResultStatus {
+  PENDING
+  COMPLETED
+  VERIFIED
+  REJECTED
+}
+
+enum Priority {
+  ROUTINE
+  URGENT
+  STAT
+}
+
+enum PrescriptionStatus {
+  PENDING
+  DISPENSED
+  PARTIALLY_DISPENSED
+  CANCELLED
+  EXPIRED
+}
+
+enum BillType {
+  CONSULTATION
+  LABORATORY
+  PHARMACY
+  SURGERY
+  ROOM_CHARGES
+  OTHER_SERVICES
 }
