@@ -103,6 +103,8 @@ async function bootstrap() {
       .addTag('inventory', 'Inventory operations')
       .addTag('orders', 'Order management')
       .addTag('suppliers', 'Supplier management')
+      .addTag('customers', 'Customer management')
+      .addTag('patients', 'Patient management (HIMS)')
       .addTag('analytics', 'Analytics and reporting')
       .addBearerAuth()
       .build();
