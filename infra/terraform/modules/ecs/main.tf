@@ -66,9 +66,10 @@ resource "aws_ecs_task_definition" "this" {
   task_role_arn            = aws_iam_role.task_execution.arn
 
   container_definitions = jsonencode([
-    for cd in var.container_definitions : {
-      name  = cd.name
-      image = cd.image
+    for cd in var.container_definitions : merge({
+      name      = cd.name
+      image     = cd.image
+      essential = lookup(cd, "essential", true)
       portMappings = [
         for pm in cd.port_mappings : {
           containerPort = pm.container_port
@@ -91,7 +92,15 @@ resource "aws_ecs_task_definition" "this" {
           "awslogs-stream-prefix" = cd.name
         }
       }
-    }
+    }, cd.health_check != null ? {
+      healthCheck = {
+        command     = cd.health_check.command
+        interval    = cd.health_check.interval
+        timeout     = cd.health_check.timeout
+        retries     = cd.health_check.retries
+        startPeriod = cd.health_check.start_period
+      }
+    } : {})
   ])
 
   tags = var.tags
@@ -119,6 +128,10 @@ resource "aws_ecs_service" "this" {
       container_port   = load_balancer.value.container_port
     }
   }
+
+  deployment_maximum_percent         = var.deployment_configuration.maximum_percent
+  deployment_minimum_healthy_percent  = var.deployment_configuration.minimum_healthy_percent
+  health_check_grace_period_seconds  = var.deployment_configuration.health_check_grace_period_seconds
 
   tags = var.tags
 }

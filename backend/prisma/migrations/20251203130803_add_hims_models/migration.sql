@@ -4,47 +4,103 @@
   - A unique constraint covering the columns `[password_reset_token]` on the table `users` will be added. If there are existing duplicate values, this will fail.
 
 */
--- CreateEnum
-CREATE TYPE "VendorCreditStatus" AS ENUM ('DRAFT', 'APPROVED', 'PARTIALLY_APPLIED', 'FULLY_APPLIED', 'VOID');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "VendorCreditStatus" AS ENUM ('DRAFT', 'APPROVED', 'PARTIALLY_APPLIED', 'FULLY_APPLIED', 'VOID');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "VendorCreditType" AS ENUM ('INVENTORY_RETURN', 'PRICE_ADJUSTMENT');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "VendorCreditType" AS ENUM ('INVENTORY_RETURN', 'PRICE_ADJUSTMENT');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "Gender" AS ENUM ('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "Gender" AS ENUM ('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "AppointmentStatus" AS ENUM ('SCHEDULED', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "AppointmentStatus" AS ENUM ('SCHEDULED', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "AppointmentType" AS ENUM ('CONSULTATION', 'FOLLOW_UP', 'EMERGENCY', 'LAB_TEST', 'SURGERY', 'OTHER');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "AppointmentType" AS ENUM ('CONSULTATION', 'FOLLOW_UP', 'EMERGENCY', 'LAB_TEST', 'SURGERY', 'OTHER');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "VisitType" AS ENUM ('OUTPATIENT', 'INPATIENT', 'EMERGENCY', 'DAY_CARE');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "VisitType" AS ENUM ('OUTPATIENT', 'INPATIENT', 'EMERGENCY', 'DAY_CARE');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "VisitStatus" AS ENUM ('IN_PROGRESS', 'COMPLETED', 'ADMITTED', 'DISCHARGED', 'TRANSFERRED');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "VisitStatus" AS ENUM ('IN_PROGRESS', 'COMPLETED', 'ADMITTED', 'DISCHARGED', 'TRANSFERRED');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "RecordType" AS ENUM ('VITAL_SIGNS', 'DIAGNOSIS', 'TREATMENT_PLAN', 'PROGRESS_NOTE', 'DISCHARGE_SUMMARY', 'LAB_RESULT', 'IMAGING_RESULT', 'SURGICAL_REPORT', 'OTHER');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "RecordType" AS ENUM ('VITAL_SIGNS', 'DIAGNOSIS', 'TREATMENT_PLAN', 'PROGRESS_NOTE', 'DISCHARGE_SUMMARY', 'LAB_RESULT', 'IMAGING_RESULT', 'SURGICAL_REPORT', 'OTHER');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "LabOrderType" AS ENUM ('BLOOD_TEST', 'URINE_TEST', 'IMAGING', 'CULTURE', 'PATHOLOGY', 'OTHER');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "LabOrderType" AS ENUM ('BLOOD_TEST', 'URINE_TEST', 'IMAGING', 'CULTURE', 'PATHOLOGY', 'OTHER');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "LabOrderStatus" AS ENUM ('PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "LabOrderStatus" AS ENUM ('PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "LabResultStatus" AS ENUM ('PENDING', 'COMPLETED', 'VERIFIED', 'REJECTED');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "LabResultStatus" AS ENUM ('PENDING', 'COMPLETED', 'VERIFIED', 'REJECTED');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "Priority" AS ENUM ('ROUTINE', 'URGENT', 'STAT');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "Priority" AS ENUM ('ROUTINE', 'URGENT', 'STAT');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "PrescriptionStatus" AS ENUM ('PENDING', 'DISPENSED', 'PARTIALLY_DISPENSED', 'CANCELLED', 'EXPIRED');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "PrescriptionStatus" AS ENUM ('PENDING', 'DISPENSED', 'PARTIALLY_DISPENSED', 'CANCELLED', 'EXPIRED');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
--- CreateEnum
-CREATE TYPE "BillType" AS ENUM ('CONSULTATION', 'LABORATORY', 'PHARMACY', 'SURGERY', 'ROOM_CHARGES', 'OTHER_SERVICES');
+-- CreateEnum (with IF NOT EXISTS check)
+DO $$ BEGIN
+  CREATE TYPE "BillType" AS ENUM ('CONSULTATION', 'LABORATORY', 'PHARMACY', 'SURGERY', 'ROOM_CHARGES', 'OTHER_SERVICES');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
 -- DropIndex
 DROP INDEX "products_costing_method_idx";

@@ -243,13 +243,13 @@ resource "aws_lb_target_group" "backend" {
   health_check {
     enabled             = true
     healthy_threshold   = 2
-    unhealthy_threshold = 2
+    unhealthy_threshold = 3
     interval            = 30
     matcher             = "200"
     path                = "/api/health"
     port                = "traffic-port"
     protocol            = "HTTP"
-    timeout             = 5
+    timeout             = 10
   }
 
   tags = {
@@ -480,6 +480,15 @@ module "ecs_backend" {
   security_group_ids = [aws_security_group.ecs_service.id]
   assign_public_ip   = true
   desired_count      = var.backend_desired_count
+  
+  deployment_configuration = {
+    maximum_percent         = 200
+    minimum_healthy_percent = 100
+    health_check_grace_period_seconds = 180  # 3 minutes for migrations/startup
+  }
+  
+  task_cpu    = 512   # Increased from default 256
+  task_memory = 1024  # Increased from default 512
 
   container_definitions = [
     {
@@ -522,6 +531,14 @@ module "ecs_backend" {
         }
       ]
       log_group = "/aws/ecs/${local.name_prefix}-backend"
+      essential = true
+      health_check = {
+        command     = ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3001/api/health || exit 1"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        start_period = 120
+      }
     }
   ]
 

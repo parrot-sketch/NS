@@ -3,11 +3,16 @@
 
 FROM node:20-alpine AS base
 
-# Install dependencies for Prisma and system libraries
+# Install dependencies for Prisma, native modules, and system libraries
+# Python3, make, and g++ are required for compiling native modules like bcrypt
 RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
     libc6-compat \
     openssl \
-    postgresql-client
+    postgresql-client \
+    && ln -sf python3 /usr/bin/python
 
 WORKDIR /app
 
@@ -18,6 +23,9 @@ FROM base AS deps
 
 COPY package.json package-lock.json* ./
 RUN npm ci
+
+# Rebuild native modules to ensure they're compiled for the correct architecture
+RUN npm rebuild bcrypt --build-from-source || echo "Warning: bcrypt rebuild failed, using pre-built version"
 
 # ================================
 # Builder Stage
@@ -95,6 +103,16 @@ COPY --from=builder --chown=nestjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nestjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nestjs:nodejs /app/scripts ./scripts
 
+# Verify native modules are present and can be used
+# This catches segfault issues during build time
+RUN node -e " \
+  const bcrypt = require('bcrypt'); \
+  console.log('✓ bcrypt module loaded'); \
+  bcrypt.hashSync('test', 10); \
+  console.log('✓ bcrypt.hashSync works'); \
+  console.log('✅ bcrypt module verified'); \
+" || (echo "ERROR: bcrypt module verification failed - this will cause segfaults!" && exit 1)
+
 # Install tsx for running TypeScript seed file in production
 RUN npm install -g tsx
 
@@ -109,6 +127,8 @@ USER nestjs
 EXPOSE 3001
 
 ENV PORT=3001
+# Set Node.js options to prevent memory issues and improve stability
+ENV NODE_OPTIONS="--max-old-space-size=512 --enable-source-maps"
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \

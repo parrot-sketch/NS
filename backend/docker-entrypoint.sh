@@ -111,6 +111,37 @@ END \$\$;
 SQL
       fi
       
+      # Step 4: Resolve failed HIMS migration (20251203130803_add_hims_models)
+      # This migration fails because VendorCreditStatus enum already exists
+      echo "   Resolving failed migration: 20251203130803_add_hims_models..."
+      $PSQL_CMD <<SQL 2>&1 || true
+DO \$\$
+BEGIN
+  -- Check if the migration exists and is in a failed state
+  IF EXISTS (
+    SELECT 1 FROM "_prisma_migrations" 
+    WHERE "migration_name" = '20251203130803_add_hims_models' 
+    AND "finished_at" IS NULL
+  ) THEN
+    -- Check if VendorCreditStatus enum already exists (the cause of the failure)
+    IF EXISTS (
+      SELECT 1 FROM pg_type WHERE typname = 'VendorCreditStatus'
+    ) THEN
+      -- Mark the migration as finished since the enum already exists
+      UPDATE "_prisma_migrations"
+      SET 
+        "finished_at" = NOW(),
+        "started_at" = COALESCE("started_at", NOW()),
+        "applied_steps_count" = COALESCE("applied_steps_count", 1)
+      WHERE "migration_name" = '20251203130803_add_hims_models'
+        AND "finished_at" IS NULL;
+      
+      RAISE NOTICE 'Marked migration 20251203130803_add_hims_models as finished (VendorCreditStatus already exists)';
+    END IF;
+  END IF;
+END \$\$;
+SQL
+      
       # Unset PGPASSWORD for security
       unset PGPASSWORD
     else

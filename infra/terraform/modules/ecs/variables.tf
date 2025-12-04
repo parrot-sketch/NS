@@ -47,6 +47,14 @@ variable "container_definitions" {
       valueFrom = string
     })), [])
     log_group  = string
+    health_check = optional(object({
+      command     = list(string)
+      interval    = optional(number, 30)
+      timeout     = optional(number, 5)
+      retries     = optional(number, 3)
+      start_period = optional(number, 60)
+    }), null)
+    essential = optional(bool, true)
   }))
 }
 
@@ -70,6 +78,20 @@ variable "desired_count" {
   description = "Number of tasks to run"
   type        = number
   default     = 1
+}
+
+variable "deployment_configuration" {
+  description = "ECS service deployment configuration"
+  type = object({
+    maximum_percent                      = number
+    minimum_healthy_percent              = number
+    health_check_grace_period_seconds    = number
+  })
+  default = {
+    maximum_percent                      = 200
+    minimum_healthy_percent              = 100
+    health_check_grace_period_seconds    = 120
+  }
 }
 
 variable "tags" {

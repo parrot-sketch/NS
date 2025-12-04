@@ -32,6 +32,8 @@ async function main() {
       role: UserRole.ADMIN,
       department: 'Administration',
       isActive: true,
+      emailVerified: true,
+      emailVerificationToken: null,
     },
     // Additional seeded admin account
     {
@@ -42,6 +44,8 @@ async function main() {
       role: UserRole.ADMIN,
       department: 'Administration',
       isActive: true,
+      emailVerified: true,
+      emailVerificationToken: null,
     },
     {
       email: 'manager@medical.com',
@@ -51,6 +55,8 @@ async function main() {
       role: UserRole.MANAGER,
       department: 'Operations',
       isActive: true,
+      emailVerified: true,
+      emailVerificationToken: null,
     },
     {
       email: 'staff@medical.com',
@@ -60,6 +66,8 @@ async function main() {
       role: UserRole.STAFF,
       department: 'Inventory',
       isActive: true,
+      emailVerified: true,
+      emailVerificationToken: null,
     },
     {
       email: 'viewer@medical.com',
@@ -69,6 +77,8 @@ async function main() {
       role: UserRole.VIEWER,
       department: 'Reports',
       isActive: true,
+      emailVerified: true,
+      emailVerificationToken: null,
     },
   ];
 
@@ -83,6 +93,8 @@ async function main() {
         role: userData.role,
         department: userData.department,
         isActive: userData.isActive,
+        emailVerified: userData.emailVerified,
+        emailVerificationToken: userData.emailVerificationToken,
       },
       create: userData,
     });
