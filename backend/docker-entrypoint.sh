@@ -112,22 +112,86 @@ SQL
       fi
       
       # Step 4: Resolve failed HIMS migration (20251203130803_add_hims_models)
-      # This migration fails because VendorCreditStatus enum already exists
+      # This migration may fail due to:
+      # 1. VendorCreditStatus enum already exists
+      # 2. Missing columns in bills table (patient_id, visit_id, etc.)
       echo "   Resolving failed migration: 20251203130803_add_hims_models..."
       $PSQL_CMD <<SQL 2>&1 || true
 DO \$\$
 BEGIN
-  -- Check if the migration exists and is in a failed state
+  -- Step 4a: Add missing columns to bills table if they don't exist
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'bills' AND column_name = 'patient_id'
+  ) THEN
+    ALTER TABLE "bills" ADD COLUMN "patient_id" TEXT;
+    RAISE NOTICE 'Added patient_id column to bills table';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'bills' AND column_name = 'visit_id'
+  ) THEN
+    ALTER TABLE "bills" ADD COLUMN "visit_id" TEXT;
+    RAISE NOTICE 'Added visit_id column to bills table';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'bills' AND column_name = 'bill_type'
+  ) THEN
+    -- Check if BillType enum exists first
+    IF EXISTS (SELECT 1 FROM pg_type WHERE typname = 'BillType') THEN
+      ALTER TABLE "bills" ADD COLUMN "bill_type" "BillType";
+      RAISE NOTICE 'Added bill_type column to bills table';
+    END IF;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'bills' AND column_name = 'insurance_claim_id'
+  ) THEN
+    ALTER TABLE "bills" ADD COLUMN "insurance_claim_id" TEXT;
+    RAISE NOTICE 'Added insurance_claim_id column to bills table';
+  END IF;
+
+  -- Step 4b: Create indexes if they don't exist
+  CREATE INDEX IF NOT EXISTS "bills_patient_id_idx" ON "bills"("patient_id");
+  CREATE INDEX IF NOT EXISTS "bills_visit_id_idx" ON "bills"("visit_id");
+
+  -- Step 4c: Add foreign keys if tables exist
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'patients') THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM information_schema.table_constraints 
+      WHERE constraint_name = 'bills_patient_id_fkey'
+    ) THEN
+      ALTER TABLE "bills" ADD CONSTRAINT "bills_patient_id_fkey" 
+      FOREIGN KEY ("patient_id") REFERENCES "patients"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+      RAISE NOTICE 'Added patient_id foreign key';
+    END IF;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'visits') THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM information_schema.table_constraints 
+      WHERE constraint_name = 'bills_visit_id_fkey'
+    ) THEN
+      ALTER TABLE "bills" ADD CONSTRAINT "bills_visit_id_fkey" 
+      FOREIGN KEY ("visit_id") REFERENCES "visits"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+      RAISE NOTICE 'Added visit_id foreign key';
+    END IF;
+  END IF;
+
+  -- Step 4d: Mark migration as finished if it's in a failed state
   IF EXISTS (
     SELECT 1 FROM "_prisma_migrations" 
     WHERE "migration_name" = '20251203130803_add_hims_models' 
     AND "finished_at" IS NULL
   ) THEN
-    -- Check if VendorCreditStatus enum already exists (the cause of the failure)
+    -- Check if VendorCreditStatus enum already exists (indicates partial migration)
     IF EXISTS (
       SELECT 1 FROM pg_type WHERE typname = 'VendorCreditStatus'
     ) THEN
-      -- Mark the migration as finished since the enum already exists
       UPDATE "_prisma_migrations"
       SET 
         "finished_at" = NOW(),
@@ -136,7 +200,7 @@ BEGIN
       WHERE "migration_name" = '20251203130803_add_hims_models'
         AND "finished_at" IS NULL;
       
-      RAISE NOTICE 'Marked migration 20251203130803_add_hims_models as finished (VendorCreditStatus already exists)';
+      RAISE NOTICE 'Marked migration 20251203130803_add_hims_models as finished';
     END IF;
   END IF;
 END \$\$;

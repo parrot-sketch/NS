@@ -22,7 +22,12 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
    * For RDS db.t4g.micro: ~87 max connections
    * Reserve connections for migrations and admin: ~10
    * Available for app: ~77 connections
-   * Use connection pooling: connection_limit=10, pool_timeout=10
+   * Use conservative connection pooling: connection_limit=5, pool_timeout=10
+   * 
+   * Reduced from 10 to 5 to prevent connection exhaustion:
+   * - Multiple ECS tasks can run simultaneously
+   * - Each task should use minimal connections
+   * - Prisma manages connection pooling internally
    * 
    * Prisma connection pool settings:
    * - connection_limit: Max connections per Prisma instance (should be much less than DB max)
@@ -36,9 +41,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       return baseUrl; // Already configured
     }
 
-    // Append connection pool parameters
+    // Append connection pool parameters (reduced limit to prevent exhaustion)
     const separator = baseUrl.includes('?') ? '&' : '?';
-    return `${baseUrl}${separator}connection_limit=10&pool_timeout=10`;
+    return `${baseUrl}${separator}connection_limit=5&pool_timeout=10`;
   }
 
   async onModuleInit() {
@@ -49,6 +54,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     await this.$disconnect();
   }
 }
+
 
 
 
