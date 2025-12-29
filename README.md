@@ -1,122 +1,242 @@
-# 🏥 Medical Inventory Management System
+# Healthcare Management System - Installation Guide
 
-Enterprise-grade inventory management solution for medical facilities and businesses.
+## Quick Start
 
-## 📚 Documentation
+This guide will help you set up and run the Healthcare Management System on your computer using Docker.
 
-### For Users
-- **[USER_GUIDE.md](./USER_GUIDE.md)** - Complete user guide with workflows and user stories
-- **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** - Installation and setup instructions
-- **[FEATURES_OVERVIEW.md](./FEATURES_OVERVIEW.md)** - Complete list of features and functionalities
+---
 
-### For Developers
-- **[CORE_FUNCTIONALITY_STATUS.md](./CORE_FUNCTIONALITY_STATUS.md)** - Current implementation status
-- **[SYSTEM_COMPLETENESS_AUDIT.md](./SYSTEM_COMPLETENESS_AUDIT.md)** - System audit and completeness report
-- **[backend/README.md](./backend/README.md)** - Backend technical documentation
-- **[client/README.md](./client/README.md)** - Frontend technical documentation
+## Prerequisites
 
-## 🚀 Quick Start
+Before you begin, make sure you have the following installed:
 
-### Using Docker (Recommended)
+1. **Docker Desktop** (or Docker Engine + Docker Compose)
+   - Download from: https://www.docker.com/products/docker-desktop
+   - Make sure Docker is running before proceeding
+
+2. **Git** (for downloading the code)
+   - Download from: https://git-scm.com/downloads
+
+3. **Internet Connection** (required for initial setup)
+
+---
+
+## Installation Steps
+
+### Step 1: Get the Code
+
+1. **Clone the repository from GitHub:**
+   ```bash
+   git clone <your-github-repo-url>
+   cd parrot
+   ```
+
+   Replace `<your-github-repo-url>` with your actual GitHub repository URL.
+
+### Step 2: Navigate to Backend Folder
 
 ```bash
-# Start backend services
 cd backend
-docker-compose up -d
-
-# Start frontend
-cd ../client
-npm install
-npm run dev
 ```
 
-Access:
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:4000/api
-- API Docs: http://localhost:4000/api
+### Step 3: Configure Environment (Optional)
 
-### Manual Setup
+The system comes with default settings that work out of the box. If you need to customize settings:
 
-See [SETUP_GUIDE.md](./SETUP_GUIDE.md) for detailed instructions.
+1. Copy the example environment file:
+   ```bash
+   cp .env.example .env
+   ```
 
-## ✨ Key Features
+2. Edit the `.env` file with your preferred settings (optional for basic setup)
 
-### ✅ Implemented (Production Ready)
+### Step 4: Start the System
 
-- **Authentication & Security**: JWT, RBAC, account lockout, rate limiting
-- **Dashboard**: Real-time KPIs, trends, alerts, activities
-- **Items Management**: Products, categories, brands, stock tracking
-- **Inventory**: Stock levels, adjustments, low stock alerts
-- **Purchases**: Vendors, orders, receives, bills, payments
-- **Sales**: Customers, orders, invoices
-- **Dispatch**: Order fulfillment, shipping, delivery tracking
-- **Accounts**: Chart of accounts management
-- **Users**: User management with roles and permissions
+Run this single command to start everything:
 
-### 📊 System Statistics
+```bash
+docker-compose up -d --build
+```
 
-- **150+ Features** implemented
-- **8 Core Modules** fully functional
-- **100% Integration** between frontend and backend
-- **Real-time** stock tracking and updates
-- **Enterprise-grade** security
+This will:
+- Download and build all required components
+- Start the database
+- Start the backend server
+- Start the frontend application
+- Set up everything automatically
 
-## 📖 User Stories
+**First-time setup may take 5-10 minutes** as it downloads and builds everything.
 
-### Common Workflows
+### Step 5: Access the System
 
-1. **Add Product** → Items → New Item → Fill details → Save
-2. **Record Purchase** → Vendors → Orders → Receives → Bills → Payments
-3. **Process Sale** → Customers → Sales Orders → Invoices → Dispatch
-4. **Adjust Stock** → Inventory → Adjustments → New Adjustment → Save
+Once everything is running, open your web browser and go to:
 
-See [USER_GUIDE.md](./USER_GUIDE.md) for detailed user stories.
+**http://localhost:3000**
 
-## 🏗️ Architecture
+You should see the login page.
 
-- **Frontend**: Next.js 15 (React) + TypeScript
-- **Backend**: NestJS (Node.js) + TypeScript
-- **Database**: PostgreSQL
-- **Cache**: Redis
-- **Authentication**: JWT with httpOnly cookies
+---
 
-## 📋 Module Status
+## Default Login Credentials
 
-| Module | Status | Features |
-|--------|--------|----------|
-| Authentication | ✅ Complete | 10+ features |
-| Dashboard | ✅ Complete | 8+ features |
-| Items/Products | ✅ Complete | 20+ features |
-| Inventory | ✅ Complete | 10+ features |
-| Purchases | ✅ Complete | 25+ features |
-| Sales | ✅ Complete | 20+ features |
-| Dispatch | ✅ Complete | 15+ features |
-| Accounts | ✅ Complete | 5+ features |
-| Users | ✅ Complete | 8+ features |
+After the first startup, you can log in with:
 
-## 🔄 Stock Management
+- **Email:** `admin@medical.com`
+- **Password:** (Check the setup documentation or contact support)
 
-Stock automatically updates when:
-- ✅ **Purchase Receive** → Stock increases
-- ✅ **Dispatch** → Stock decreases
-- ✅ **Inventory Adjustment** → Stock adjusts
+---
 
-## 🎯 Getting Started
+## Stopping the System
 
-1. **Setup System**: Follow [SETUP_GUIDE.md](./SETUP_GUIDE.md)
-2. **Read User Guide**: See [USER_GUIDE.md](./USER_GUIDE.md)
-3. **Explore Features**: Check [FEATURES_OVERVIEW.md](./FEATURES_OVERVIEW.md)
-4. **Start Using**: Log in and follow setup wizards
+To stop all services:
 
-## 📞 Support
+```bash
+cd backend
+docker-compose down
+```
 
-- **User Guide**: [USER_GUIDE.md](./USER_GUIDE.md)
-- **API Documentation**: http://localhost:4000/api
-- **Troubleshooting**: See [SETUP_GUIDE.md](./SETUP_GUIDE.md#troubleshooting)
+To stop and remove all data (fresh start):
 
-## 🎉 System Ready!
+```bash
+cd backend
+docker-compose down -v
+```
 
-The system is **production-ready** for core inventory management operations.
+---
 
-**Happy Managing! 🚀**
+## Starting the System Again
 
+After stopping, to start again:
+
+```bash
+cd backend
+docker-compose up -d
+```
+
+---
+
+## Troubleshooting
+
+### Port Already in Use
+
+If you see an error about ports being in use:
+
+1. Check what's using the ports:
+   - Port 3000 (Frontend)
+   - Port 3002 (Backend API)
+   - Port 5433 (Database)
+   - Port 6380 (Redis)
+
+2. Either stop the conflicting service or change the ports in `docker-compose.yml`
+
+### Docker Not Running
+
+Make sure Docker Desktop is running. You should see the Docker icon in your system tray.
+
+### Services Not Starting
+
+1. Check Docker logs:
+   ```bash
+   cd backend
+   docker-compose logs
+   ```
+
+2. Check individual service logs:
+   ```bash
+   docker-compose logs backend
+   docker-compose logs frontend
+   docker-compose logs postgres
+   ```
+
+### Database Issues
+
+If the database doesn't start properly:
+
+1. Stop all services:
+   ```bash
+   docker-compose down -v
+   ```
+
+2. Start again:
+   ```bash
+   docker-compose up -d --build
+   ```
+
+---
+
+## System Structure
+
+The system consists of four main folders:
+
+- **backend/** - Server and database logic
+- **client/** - Web interface
+- **infra/** - Infrastructure configuration (for cloud deployment)
+- **scripts/** - Deployment and utility scripts
+
+For local deployment, you only need to work with the **backend/** folder.
+
+---
+
+## Updating the System
+
+To get the latest updates:
+
+1. **Pull latest code:**
+   ```bash
+   git pull
+   ```
+
+2. **Rebuild and restart:**
+   ```bash
+   cd backend
+   docker-compose up -d --build
+   ```
+
+---
+
+## Getting Help
+
+If you encounter any issues:
+
+1. Check the logs: `docker-compose logs`
+2. Review the troubleshooting section above
+3. Contact support with:
+   - Error messages
+   - What you were trying to do
+   - System information (OS, Docker version)
+
+---
+
+## What Gets Installed
+
+When you run the system, it automatically sets up:
+
+- **PostgreSQL Database** - Stores all your data
+- **Redis Cache** - Improves system performance
+- **Backend API** - Handles all business logic
+- **Frontend Application** - The web interface you interact with
+
+All of these run in isolated containers, so they won't interfere with other software on your computer.
+
+---
+
+## Data Storage
+
+Your data is stored in Docker volumes, which means:
+
+- Data persists even if you stop the containers
+- Data is stored on your local machine
+- To completely remove data, use `docker-compose down -v`
+
+---
+
+## Next Steps
+
+After installation:
+
+1. Log in to the system
+2. Complete the initial setup wizard
+3. Create your first user accounts
+4. Start using the system!
+
+For detailed user guides, please refer to the user documentation.

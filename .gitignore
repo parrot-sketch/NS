@@ -1,0 +1,77 @@
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Docker volumes and data
+postgres_data/
+redis_data/
+*.log
+
+# Node modules (already in subdirectories)
+node_modules/
+
+# Build outputs
+dist/
+.next/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+
+# Database
+*.db
+*.sqlite
+
+# Secrets
+secrets/
+*.pem
+*.key
+*.cert
+
+# ============================================
+# EXCLUDE UNRELATED PROJECTS AND FILES
+# ============================================
+
+# Unrelated project folders
+App-Store-React-Native-App/
+call-sheet-connector/
+dualdauth/
+fullstack-healthcare/
+i stigma-app/
+node/
+project-bull/
+scholarpath-finder/
+
+# Unrelated root-level markdown files (keep only essential ones)
+# We'll explicitly include the essential ones below
+*.md
+!README.md
+!DEPLOYMENT_GUIDE.md
+!GITHUB_SETUP.md
+!CLIENT_DEPLOYMENT_SUMMARY.md
+!SYSTEM_FEATURES_SUMMARY.md
+!GIT_SETUP_COMPLETE.md
+
+# Unrelated root-level documentation
+docs/
+!backend/docs/
+!client/docs/
+
+# Unrelated root-level scripts
+RESOLVE_PERMISSION_ISSUE.sh
+
+# Unrelated root-level files
+USER_GUIDE.md
